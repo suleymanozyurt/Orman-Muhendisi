@@ -31,16 +31,16 @@ export default function HomeIntro({language,search,featured,onAdd,onPlant,onNavi
  return <section className="home-intro field-home" aria-labelledby="home-intro-title">
   <div className={`atlas-hero${featured?.image?" has-feature":""}`}>
    <div className="atlas-hero-copy">
-    <p className="atlas-eyebrow">{t("Doğa atlası · Saha rehberi","Nature atlas · Field guide")}</p>
+    
     <h1 id="home-intro-title">{t("Doğayı keşfet.","Explore nature.")}</h1>
-    <p className="atlas-lead">{t("Türleri bul, yayılışlarını haritada incele ve kendi gözlemini ekle.","Find species, explore their range on the map, and add your own observation.")}</p>
+    <p className="atlas-lead">{t("Türleri tanı, doğayı keşfet.","Identify species and explore nature.")}</p>
     <div className="field-search">{search}</div>
     <div className="atlas-examples" aria-label={t("Örnek aramalar","Example searches")}><span>{t("Örnek:","Try:")}</span>{[["Sedir","Cedar"],["Meşe","Oak"],["Pinaceae","Pinaceae"]].map(([tr,en])=>{const q=t(tr,en);return <a key={tr} href={`?view=search&q=${encodeURIComponent(q)}`} onPointerDown={()=>warmRoute("search")} onClick={e=>{if(plainClick(e)){e.preventDefault();onSearch(q);}}}>{q}</a>;})}</div>
     <nav className="field-tasks" aria-label={t("Hızlı işlemler","Quick actions")}>
-     <button type="button" className="field-task-add" onPointerDown={warmLens} onFocus={warmLens} onClick={onAdd} aria-haspopup="dialog" aria-controls="add-observation-menu"><span className="field-task-icon"><Icon name="lens"/></span><span><strong>{t("Fotoğrafla ara","Search by photo")}</strong><small>{t("Fotoğrafla tanı veya not al","Identify a photo or take notes")}</small></span></button>
+     <button type="button" className="field-task-add" onPointerDown={warmLens} onFocus={warmLens} onClick={onAdd} aria-haspopup="dialog" aria-controls="add-observation-menu"><span className="field-task-icon"><Icon name="lens"/></span><span><strong>{t("Tür tanı","Identify")}</strong><small>{t("Fotoğrafla tanı veya not al","Identify a photo or take notes")}</small></span></button>
      {task("map",t("Harita","Map"),"pin",t("Türlerin yayılışı","Species distributions"))}
      {task("flora",t("Türkiye florası","Türkiye flora"),"grid",t("Tür ve il filtreleri","Species and region filters"))}
-     {task("discover",t("Yaşam ağacı","Tree of life"),"tree",t("Taksonomi","Taxonomy"))}
+     {task("discover",t("Taksonomi","Taxonomy"),"tree",t("Taksonomi","Taxonomy"))}
     </nav>
    </div>
    {featured?.image&&<a className="atlas-feature" href={`?view=detail&species=${encodeURIComponent(featured.id)}`} onClick={e=>{if(plainClick(e)){e.preventDefault();onPlant(featured.id);}}}>
@@ -50,12 +50,14 @@ export default function HomeIntro({language,search,featured,onAdd,onPlant,onNavi
    </a>}
   </div>
   <div className="atlas-more">
+   <a className="atlas-more-link" href="?view=explore" onClick={navigate("explore")} onPointerDown={()=>warmRoute("explore")}><Icon name="compass"/><span>{t("Keşfet","Explore")}</span><span className="atlas-chevron" aria-hidden="true"/></a>
    <details>
     <summary><Icon name="book"/><span>{t("Araştırma ve saha araçları","Research and field tools")}</span><span className="atlas-expand" aria-hidden="true"/></summary>
     <nav className="atlas-research-links" aria-label={t("Araştırma araçları","Research tools")}>{research.map(([view,label,icon])=><a key={view} href={`?view=${view}`} onClick={navigate(view)} onFocus={()=>warmRoute(view)}><Icon name={icon}/>{label}</a>)}</nav>
    </details>
    <details>
-    <summary><Icon name="sparkles"/><span>{t("Asistana sor","Ask the assistant")}</span><span className="atlas-expand" aria-hidden="true"/></summary>
+    <summary><Icon name="sparkles"/><span>{t("Soru sor","Ask a question")}</span><span className="atlas-expand" aria-hidden="true"/></summary>
+    <a className="atlas-more-link atlas-assistant-link" href="?view=assistant" onClick={navigate("assistant")} onPointerDown={()=>warmRoute("assistant")}><Icon name="sparkles"/><span>{t("Asistanı aç","Open assistant")}</span><span className="atlas-chevron" aria-hidden="true"/></a>
     <form className="home-question" onSubmit={e=>{e.preventDefault();if(question.trim())onAsk(question.trim());}}>
      <label className="sr-only" htmlFor="home-question">{t("Doğa veya ormancılık sorusu","Nature or forestry question")}</label>
      <input id="home-question" name="question" maxLength={2000} value={question} onChange={e=>setQuestion(e.target.value)} placeholder={t("Sedir ile çamı nasıl ayırırım?","How can I tell a cedar from a pine?")}/>
