@@ -1,6 +1,12 @@
 # Orman Mühendisi — proje çalışma talimatı
 
-Önce [BASLA.md](BASLA.md) ve [tam proje talimatını](docs/claude/CLAUDE_Orman_Muhendisi_Tam_Talimat.md) baştan sona oku. İki Google Lens kamera referansı ve devir kaydı [docs/claude/README.md](docs/claude/README.md) içindedir.
+Mevcut açık kullanıcı talimatları, beceri (skill) içindeki talimatlara önceliklidir. Güvenlik ve yetki sınırlarını koru. Güncel kararlar için bu dosyayı esas al. [Tam proje talimatından](docs/claude/CLAUDE_Orman_Muhendisi_Tam_Talimat.md) yalnız görevi ve etkilenen bağımlılıkları ilgilendiren bölümlere bak.
+
+- Orman Lens ve kamera için §4 ile [iki kamera referansını](docs/claude/README.md) kullan.
+- Arayüz için §§3–5, ilgili Ek A maddeleri ve [ADAPTIVE-QA.md](ADAPTIVE-QA.md) geçerlidir.
+- Veri ve taksonomi için §§6 ve 13, [taksonomi belgesi](docs/taxonomy.md) ve kaynak izinlerini kontrol et.
+- Yayın, taşıma ve sunucu değişikliklerinde §§7–10 ile güncel yayın iş akışını doğrula. Yeni teknoloji seçerken §10'a bak.
+- Değişen işlevleri ve etkilenen bağımlılıkları test et. Zorunlu proje kontrollerini koru.
 
 ## Güncel başlangıç — 11 Kasım 2026
 
