@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "assistant": "ORMAN BOTANİK ASİSTANI",
-  "expectedPluginVersion": "0.113.39",
+  "expectedPluginVersion": "0.113.40",
   "canonicalGoogleDocId": "10TaPAcs7rWkzQo4TJ2riN6u7OpMYbpWlElQzy8wdNsw",
   "canonicalGoogleSheetId": "1ca2doEunplE6B47K8D35A2WxgLD1GAshQckmqepAtEs",
   "rulesTab": "KuralDefteri",
@@ -47,6 +47,6 @@
     "allowBookArchiveAccess": false
   },
   "expectedRuleCount": 22,
-  "documentSha256": "cef4be9af5e5f416d838a387896a1588556e01789d276aa24b502daeac06f0c5",
-  "ledgerSha256": "97b4b09efc0ed31c1c8c83fea2c4979155f46bc1200adc32dd602dff636d3154"
+  "documentSha256": "90045b4d4bd805a7cacb29a9f03435f3a1e40554f4b7f411d468b5a2a7b6bc43",
+  "ledgerSha256": "b59cf417d1f258d4bdeb048eddc70dffd47136b6e9fd0a6d4939f565beac93b1"
 }
