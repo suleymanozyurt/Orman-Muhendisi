@@ -54,7 +54,7 @@ async function run() {
   const headers = { Authorization: "Bearer " + token };
   const docId = encodeURIComponent(policy.canonicalGoogleDocId);
   const sheetId = encodeURIComponent(policy.canonicalGoogleSheetId);
-  const sheetRange = encodeURIComponent("OrtakKurallar!A1:B200");
+  const sheetRange = encodeURIComponent(policy.rulesTab + "!A:M");
   const sheetBase = "https://sheets.googleapis.com/v4/spreadsheets/" + sheetId;
   // Read only approved tab ranges: never fetch the rest of the user's Drive or
   // print/store private cell values in a GitHub Action or repository artifact.
@@ -74,10 +74,11 @@ async function run() {
   const sampled = summarizeTabAccess(tabData.valueRanges, policy);
   result.errors.push(...checked.errors, ...coverage.errors, ...sampled.errors);
   result.sheetVersion = checked.sheetVersion;
+  result.ruleCount = checked.ruleCount;
   result.sheetTabCount = coverage.tabCount;
   result.tabReadCount = sampled.accessedTabs;
   result.tabRowsInspected = sampled.tabRowsRead;
-  result.readLimit = "FIRST_1000_ROWS_MAX_PER_APPROVED_TAB";
+  result.readLimit = "FULL_RULE_LEDGER_AND_FIRST_1000_ROWS_PER_APPROVED_TAB";
   result.verification = checked.verification;
   result.status = result.errors.length ? "DRIFT_OR_INVALID" : "DOCS_SHEETS_VERIFIED";
   result.warnings.push("The private ChatGPT Plugin Creator live version cannot be verified by this GitHub job.");

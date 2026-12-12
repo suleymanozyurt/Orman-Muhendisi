@@ -1,8 +1,14 @@
-# ORMAN MÜHENDİSİ ASİSTANI — GitHub denetim ve Drive erişimi
+# ORMAN BOTANİK ASİSTANI — GitHub denetim ve Drive erişimi
 
 Bu özel GitHub deposunda, web sitesi dosyalarından **ayrı** bir alanda çalışır.
 İş akışı: [GitHub Actions](../../actions/workflows/assistant-monitor.yml).
 Günlük ve raporlara ham Google Doküman veya E-Tablo içerikleri yazılmaz.
+
+## Kural aynasının doğrulanması
+
+Botanik paketinin ayarlarındaki iki dosya kimliği esas alınır. KuralDefteri sekmesinin A–M sütunları tüm satırlarıyla okunur. Belge metninin ve başlık dahil A–F, I, M değerlerinin UTF-8 SHA-256 özetleri policy.json ile karşılaştırılır. Tarihler ve kullanım sayaçları karşılaştırmaya katılmaz. Önceki OrtakKurallar sekmesi ve P101/P103 girişleri güncel sürümü kanıtlamaz.
+
+Paket güncellenince önce yayın kimliği ve merkezi kural dosyasıyla iki aynayı doğrulayın. Ardından doğrulanmış metnin, ledgerDigest ile hesaplanan tablonun özetlerini, sürümü ve kural sayısını birlikte güncelleyin. Ham kural içeriklerini depoya eklemeyin. Bu denetim özel eklentiye canlı erişmez.
 
 ## Mevcut durum
 
@@ -27,9 +33,9 @@ Günlük ve raporlara ham Google Doküman veya E-Tablo içerikleri yazılmaz.
 ## Hangi veriler okunur?
 
 - Asistanın kanonik Google Docs talimat metni (sürüm/kural doğrulaması).
-- Google Sheets'in sekme adları ve 15 ilgili sekmede ilk 1000 satıra kadar kayıtlar: `OrtakKurallar`, `OrtakKayitlar`, `ArastirmaHavuzu`, `ArastirmaKuyrugu`, `ArastirmaGunlugu`, `IcerikVersiyonlari`, `SecimGunlugu`, `SabahRaporlari`, `TurkiyeFlora`, `FloraKapsam`, `FloraKaynaklari`, `FloraKonuIzleri`, `OgrenmeDenetimi`, `KitapEnvanteri`, `PerformansVerileri`.
+- Google Sheets'in sekme adları ve 15 ilgili sekmede ilk 1000 satıra kadar kayıtlar: `KuralDefteri`, `OrtakKayitlar`, `ArastirmaHavuzu`, `ArastirmaKuyrugu`, `ArastirmaGunlugu`, `IcerikVersiyonlari`, `SecimGunlugu`, `SabahRaporlari`, `TurkiyeFlora`, `FloraKapsam`, `FloraKaynaklari`, `FloraKonuIzleri`, `OgrenmeDenetimi`, `KitapEnvanteri`, `PerformansVerileri`.
 
-Bu veri **geçici GitHub Actions işleyici belleğinde** incelenir. Ham hücre değerleri GitHub deposuna, loglara veya artefaktlara yazılmaz. Erişim salt okunurdur; veri aktarımı ve tüm hücrelerin kapsamlı içerik analizi değildir. 1000'den fazla satır bulunan sekmelerde düzenli kontrol yalnız ilk 1000 satırla sınırlıdır.
+Bu veri **geçici GitHub Actions işleyici belleğinde** incelenir. Ham hücre değerleri GitHub deposuna, loglara veya artefaktlara yazılmaz. Erişim salt okunurdur; veri aktarımı ve tüm hücrelerin kapsamlı içerik analizi değildir. KuralDefteri dışında 1000'den fazla satır bulunan sekmelerde düzenli kontrol yalnız ilk 1000 satırla sınırlıdır.
 
 ## Korunan kurallar ve sınırlar
 

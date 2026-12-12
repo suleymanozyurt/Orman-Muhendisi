@@ -1,10 +1,13 @@
+import { createHash } from "node:crypto";
 const VERSION = /^\d+\.\d+\.\d+$/;
 const SHA = /^[a-f0-9]{64}$/i;
 export function validatePolicy(p) {
   const failures = [];
-  if (p?.assistant !== "ORMAN MÜHENDİSİ ASİSTANI") failures.push("WRONG_ASSISTANT");
+  if (p?.assistant !== "ORMAN BOTANİK ASİSTANI") failures.push("WRONG_ASSISTANT");
   if (!VERSION.test(String(p?.expectedPluginVersion ?? ""))) failures.push("INVALID_VERSION");
-  if (!Number.isInteger(p?.minimumRuleCount) || p.minimumRuleCount < 105) failures.push("RULE_COUNT_TOO_LOW");
+  if (p?.schema !== 2 || p?.rulesTab !== "KuralDefteri") failures.push("WRONG_LEDGER");
+  if (!Number.isInteger(p?.expectedRuleCount) || p.expectedRuleCount < 1 ||
+      !SHA.test(p?.documentSha256) || !SHA.test(p?.ledgerSha256)) failures.push("INVALID_RULE_BASELINE");
   if (!/^[\w-]{12,}$/.test(p?.canonicalGoogleDocId ?? "")) failures.push("DOC_ID_MISSING");
   if (!/^[\w-]{12,}$/.test(p?.canonicalGoogleSheetId ?? "")) failures.push("SHEET_ID_MISSING");
   const q = p?.completionPolicy ?? {};
@@ -23,7 +26,7 @@ export function validatePolicy(p) {
   if (!Array.isArray(a.allowedHttpHosts) || a.allowedHttpHosts.length !== trustedHosts.length ||
       a.allowedHttpHosts.some(host => !trustedHosts.includes(host))) failures.push("UNTRUSTED_HTTP_HOST");
   if (!Number.isInteger(a.metadataTabMinimum) || a.metadataTabMinimum < 24) failures.push("MISSING_SHEET_TAB_BASELINE");
-  const mustHave = ["OrtakKurallar","OrtakKayitlar","ArastirmaHavuzu","ArastirmaKuyrugu","ArastirmaGunlugu",
+  const mustHave = ["KuralDefteri","OrtakKayitlar","ArastirmaHavuzu","ArastirmaKuyrugu","ArastirmaGunlugu",
     "IcerikVersiyonlari","SecimGunlugu","SabahRaporlari","TurkiyeFlora","FloraKapsam",
     "FloraKaynaklari","FloraKonuIzleri","OgrenmeDenetimi","KitapEnvanteri","PerformansVerileri"];
   if (!Array.isArray(a.requiredSheetTabs) || new Set(a.requiredSheetTabs).size !== a.requiredSheetTabs.length ||
@@ -44,31 +47,29 @@ export function collectDocText(doc) {
   visit(doc?.tabs ?? []);
   return out.join("");
 }
-export function selectLatestReleaseRow(rows) {
-  if (!Array.isArray(rows)) return null;
-  // Historical rules are appended; select the LAST explicit canonical release audit row.
-  let candidate = null;
-  for (const row of rows) {
-    if (!Array.isArray(row)) continue;
-    const label = String(row[0] ?? "");
-    const status = String(row[1] ?? "");
-    if (!/P101\/P103|P103.*sürüm|P103.*surum/i.test(label)) continue;
-    const match = status.match(/\bv(\d+\.\d+\.\d+)\b/i);
-    if (match) candidate = { version: match[1], label, status };
-  }
-  return candidate;
+const digest = text => createHash("sha256").update(text, "utf8").digest("hex");
+
+// Exclude dates and usage counters. Include the header and every rule, in order.
+export function ledgerDigest(rows) {
+  return digest(JSON.stringify(rows.map(row => [0,1,2,3,4,5,8,12].map(i => row?.[i] ?? ""))));
 }
+
 export function checkDriveRelease({docText, sheetRows, policy}) {
   const errors = validatePolicy(policy);
-  const latest = selectLatestReleaseRow(sheetRows);
-  if (!latest) errors.push("LATEST_RELEASE_ROW_NOT_FOUND");
-  else if (latest.version !== policy.expectedPluginVersion) errors.push("SHEET_RELEASE_MISMATCH");
-  const v = policy.expectedPluginVersion;
-  // Checking only version agreement in explicitly recorded texts, not Plugin Creator live state.
-  if (!docText.includes("v" + v)) errors.push("DOC_VERSION_NOT_FOUND");
-  if (!docText.includes("P101/P103")) errors.push("DOC_RELEASE_ENTRY_NOT_FOUND");
-  return { ok: errors.length === 0, errors, expectedVersion: v,
-    sheetVersion: latest?.version ?? null,
+  const rows = Array.isArray(sheetRows) ? sheetRows : [];
+  const rules = rows.slice(1);
+  const release = /^SÜRÜM: ([0-9.]+) [|] RELEASE: ((?:splugrel|pluginrel)_[a-zA-Z0-9_-]+)$/m.exec(docText);
+  if (!release || release[1] !== policy.expectedPluginVersion) errors.push("DOC_RELEASE_MISMATCH");
+  if (digest(docText ?? "") !== policy.documentSha256) errors.push("DOC_CONTENT_MISMATCH");
+  const ids = new Set(rules.map(row => row?.[0]));
+  if (rules.length !== policy.expectedRuleCount || ids.size !== rules.length || ids.has("") || ids.has(undefined))
+    errors.push("RULE_SET_MISMATCH");
+  const source = release && "Plugin Creator " + release[1] + " / " + release[2];
+  const aligned = source && rules.length > 0 && rules.every(row => row?.[5] === source && row[3] === "aktif");
+  if (!aligned) errors.push("SHEET_RELEASE_MISMATCH");
+  if (ledgerDigest(rows) !== policy.ledgerSha256) errors.push("SHEET_CONTENT_MISMATCH");
+  return { ok: errors.length === 0, errors, expectedVersion: policy.expectedPluginVersion,
+    sheetVersion: aligned ? release[1] : null, ruleCount: rules.length,
     verification: "DOCS_AND_SHEETS_ONLY__LIVE_PLUGIN_NOT_VERIFIED" };
 }
 export function checkWordEvidence(manifest, policy) {
@@ -123,7 +124,7 @@ export function summarizeTabAccess(valueRanges, policy) {
     if (!range) { errors.push("TAB_DATA_UNAVAILABLE_" + tab); continue; }
     counts[tab] = (range.values ?? []).length;
   }
-  if (!(counts.OrtakKurallar > 0)) errors.push("CANONICAL_RULES_TAB_EMPTY");
+  if (!(counts.KuralDefteri > 0)) errors.push("CANONICAL_RULES_TAB_EMPTY");
   return { ok: errors.length === 0, errors, accessedTabs: Object.keys(counts).length,
     tabRowsRead: counts };
 }

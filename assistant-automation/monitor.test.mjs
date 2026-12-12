@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { validatePolicy, collectDocText, checkDriveRelease, checkWordEvidence, selectLatestReleaseRow, checkSheetCoverage, summarizeTabAccess } from "./checks.mjs";
+import { validatePolicy, collectDocText, checkDriveRelease, checkWordEvidence, ledgerDigest, checkSheetCoverage, summarizeTabAccess } from "./checks.mjs";
 
 const policy = JSON.parse(fs.readFileSync(new URL("./policy.json", import.meta.url), "utf8"));
 const version = policy.expectedPluginVersion;
@@ -10,13 +11,13 @@ const image = i => ({origin:"ChatGPT_image_gen",scientificallyVerified:true,sha2
 const goodWord = () => ({images:[1,2,3,4].map(image),docxSha256:"f".repeat(64),
   zipCrcChecked:true,pageCount:6,renderedPageCount:6,scientificSourcesVerified:true,
   archivedToDrive:false});
-const doc = () => ({tabs:[{documentTab:{body:{content:[
-  {paragraph:{elements:[{textRun:{content:"P101/P103 v"+version+" canonical release verified"}}]}}
-]}}}]});
-const sheet = () => [["P101/P103 — Word ve tam sürüm eşitliği","v"+version+" — CANLI GERİ OKUNDU"]];
+const docText = "SÜRÜM: " + version + " | RELEASE: splugrel_test";
+const sheet = () => [["ID"], ...["A","B"].map(id => [id,"scope","rule","aktif","","Plugin Creator "+version+" / splugrel_test"])];
+const fixture = {...policy, expectedRuleCount:2, documentSha256:createHash("sha256").update(docText).digest("hex"), ledgerSha256:ledgerDigest(sheet())};
+const check = (rows=sheet(), text=docText) => checkDriveRelease({docText:text,sheetRows:rows,policy:fixture});
 
 test("correct policy validated",()=>assert.deepEqual(validatePolicy(policy),[]));
-test("incomplete rule count is rejected",()=>assert.ok(validatePolicy({...policy,minimumRuleCount:104}).includes("RULE_COUNT_TOO_LOW")));
+test("incomplete rule count is rejected",()=>assert.ok(validatePolicy({...policy,expectedRuleCount:0}).includes("INVALID_RULE_BASELINE")));
 test("weakened explicit approval rejected",()=>assert.ok(validatePolicy({...policy,completionPolicy:{...policy.completionPolicy,driveArchiveRequiresExplicitExactShaApproval:false}}).some(x=>x.includes("MISSING_GUARD"))));
 test("proper Word manifest accepted as evidence only",()=>assert.deepEqual(checkWordEvidence(goodWord(),policy).errors,[]));
 test("fewer than four independent image scenes rejected",()=>{const v=goodWord();v.images=v.images.slice(0,3);assert.ok(checkWordEvidence(v,policy).errors.includes("TOO_FEW_INDEPENDENT_IMAGES"));});
@@ -27,12 +28,26 @@ test("missing scientific verification rejected",()=>{const v=goodWord();v.scient
 test("CRC and incomplete page render rejected",()=>{const v=goodWord();v.zipCrcChecked=false;v.renderedPageCount=5;const errors=checkWordEvidence(v,policy).errors;assert.ok(errors.includes("DOCX_CRC_NOT_VERIFIED"));assert.ok(errors.includes("PAGES_NOT_FULLY_RENDERED"));});
 test("Drive archive with wrong approved SHA rejected",()=>{const v=goodWord();v.archivedToDrive=true;v.explicitApproval=true;v.approvedDocxSha256="a".repeat(64);assert.ok(checkWordEvidence(v,policy).errors.includes("ARCHIVED_WITHOUT_EXACT_SHA_APPROVAL"));});
 test("Drive archive with matching exact SHA passes evidence check",()=>{const v=goodWord();v.archivedToDrive=true;v.explicitApproval=true;v.approvedDocxSha256=v.docxSha256;assert.deepEqual(checkWordEvidence(v,policy).errors,[]);});
-test("Google Doc tab text extracted",()=>assert.match(collectDocText(doc()),new RegExp("v"+version.replaceAll(".","\\."))));
-test("canonical Docs/Sheets release agreement",()=>assert.equal(checkDriveRelease({docText:collectDocText(doc()),sheetRows:sheet(),policy}).ok,true));
-test("outdated sheet is detected",()=>assert.ok(checkDriveRelease({docText:collectDocText(doc()),sheetRows:[["P101/P103 — recent","v0.99.95"]],policy}).errors.includes("SHEET_RELEASE_MISMATCH")));
-test("missing canonical document is rejected",()=>assert.ok(checkDriveRelease({docText:"",sheetRows:sheet(),policy}).errors.includes("DOC_VERSION_NOT_FOUND")));
-test("missing latest release row rejects, does not guess",()=>assert.equal(selectLatestReleaseRow([["Unrelated","v"+version]]),null));
-test("last canonical audit release row is used",()=>assert.equal(selectLatestReleaseRow([["P101/P103 prior","v0.99.95"],...sheet()]).version,version));
+test("Google Doc tab text extracted",()=>{
+  const body = {content:[{paragraph:{elements:[{textRun:{content:docText}}]}}]};
+  assert.equal(collectDocText({tabs:[{documentTab:{body}}]}), docText);
+});
+test("aligned mirror",()=>assert.ok(check().ok));
+test("historical rows rejected",()=>assert.equal(check([["P101/P103","v0.99.99"]]).ok,false));
+test("document drift rejected",()=>assert.ok(check(sheet(),docText+"\nchanged").errors.includes("DOC_CONTENT_MISMATCH")));
+test("missing document rejected",()=>assert.ok(!check(sheet(),"").ok));
+test("missing and duplicate IDs rejected",()=>{
+  const r=sheet(); assert.ok(!check(r.slice(0,2)).ok);
+  r[2][0]=r[1][0];assert.ok(check(r).errors.includes("RULE_SET_MISMATCH"));
+});
+test("unrelated release rejected",()=>{
+  const r=sheet();r[2][5]+="2";assert.ok(check(r).errors.includes("SHEET_RELEASE_MISMATCH"));
+});
+test("rule text drift rejected, no content leaked",()=>{
+  const r=sheet();r[1][2]="private data";const result=check(r);
+  assert.ok(!result.ok);assert.ok(!JSON.stringify(result).includes("private data"));
+});
+test("usage counters independent of rule text",()=>{const r=sheet();r[1][9]=12;assert.ok(check(r).ok);});
 
 const tabMeta = () => ({ spreadsheetId:policy.canonicalGoogleSheetId,
   sheets: [...new Set([...policy.driveAccess.requiredSheetTabs,
@@ -64,8 +79,8 @@ test("15 relevant data tabs can be read without disclosing their cell values",()
   assert.ok(!JSON.stringify(inspected).includes("test-record"));
 });
 test("missing mandatory rules data fails closed",()=>{
-  const rows=tabRows().filter(x=>!x.range.includes("OrtakKurallar"));
-  assert.ok(summarizeTabAccess(rows,policy).errors.includes("TAB_DATA_UNAVAILABLE_OrtakKurallar"));
+  const rows=tabRows().filter(x=>!x.range.includes("KuralDefteri"));
+  assert.ok(summarizeTabAccess(rows,policy).errors.includes("TAB_DATA_UNAVAILABLE_KuralDefteri"));
 });
 test("books folder and unrelated Drive files remain out of scope",()=>{
   assert.equal(policy.driveAccess.allowBookArchiveAccess,false);

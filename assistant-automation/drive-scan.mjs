@@ -4,7 +4,7 @@ export async function inspectAuthorizedSpreadsheet({ sheetId, headers, jsonReque
   const base = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(sheetId);
   const metadata = await jsonRequest(base + "?fields=sheets(properties(title))", { headers });
   const tabs = (metadata.sheets ?? []).map(s => s?.properties?.title).filter(Boolean);
-  if (!tabs.length || tabs.length > 100 || !tabs.includes("OrtakKurallar") || !tabs.includes("OgrenmeDenetimi")) {
+  if (!tabs.length || tabs.length > 100 || !tabs.includes("KuralDefteri") || !tabs.includes("OgrenmeDenetimi")) {
     throw new Error("CANONICAL_DATA_TABS_MISSING");
   }
   if (new Set(tabs).size !== tabs.length) throw new Error("DUPLICATE_SHEET_TAB");

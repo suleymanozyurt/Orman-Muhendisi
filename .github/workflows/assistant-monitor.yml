@@ -1,4 +1,4 @@
-name: Orman Muhendisi Asistani - denetim
+name: Botanik kural aynası - denetim
 
 on:
   push:
@@ -35,7 +35,8 @@ jobs:
       - name: Salt-okunur Drive yetkisi henüz tanımlanmadı
         if: env.HAS_GOOGLE_KEY != 'true'
         run: |
-          echo '### Google Drive denetimi yapılandırılmadı' >> "$GITHUB_STEP_SUMMARY"
+          echo '::warning::Drive karşılaştırması atlandı. Yalnız yerel testler çalıştı.'
+          echo '### SKIPPED — Google Drive denetimi yapılandırılmadı' >> "$GITHUB_STEP_SUMMARY"
           echo 'Yalnız iki kanonik dosyaya Viewer erişimi olan Google hizmet hesabı GitHub Actions secret olarak tanımlanana kadar uzak Drive okuması yapılmaz.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Bu sonuç Drive veya canlı eklenti sürümünün doğrulandığı anlamına gelmez.' >> "$GITHUB_STEP_SUMMARY"
       - name: Kanonik Docs ve Sheets salt-okunur sürüm denetimi
